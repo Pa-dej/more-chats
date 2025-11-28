@@ -45,13 +45,14 @@ object WindowManager {
         if (name.equals(MAIN_WINDOW_NAME, ignoreCase = true)) return false
         if (windows.any { it.name.equals(name, ignoreCase = true) }) return false
 
-        val client = MinecraftClient.getInstance()
-        val screenHeight = client.window.scaledHeight
+        val defaultY = MinecraftClient.getInstance()?.window?.scaledHeight?.let {
+            it - 200 - windows.size * 30
+        } ?: 100
 
         val newWindow = ChatWindow(
             name = name,
             x = x ?: (windows.size * 50 + 10),
-            y = y ?: (screenHeight - 200 - windows.size * 30),
+            y = y ?: defaultY,
             width = 200,
             height = 120
         )

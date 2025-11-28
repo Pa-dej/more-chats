@@ -10,6 +10,7 @@ import java.io.File
 object Config {
     private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
     private val configFile: File = FabricLoader.getInstance().configDir.resolve("morechats.json").toFile()
+    private var isLoading: Boolean = false
 
     data class WindowData(
         val name: String,
@@ -32,6 +33,8 @@ object Config {
     )
 
     fun save() {
+        if (isLoading) return
+
         val windows = WindowManager.getWindows()
             .filter { !it.isMain }
             .map { window ->
@@ -75,6 +78,7 @@ object Config {
     fun load() {
         if (!configFile.exists()) return
 
+        isLoading = true
         try {
             val configData = gson.fromJson(configFile.readText(), ConfigData::class.java) ?: return
 
@@ -115,6 +119,8 @@ object Config {
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        } finally {
+            isLoading = false
         }
     }
 }
