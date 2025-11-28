@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.command.CommandRegistryAccess
 import net.minecraft.text.Text
+import padej.morechats.chat.FilterType
 import padej.morechats.chat.WindowManager
 
 object MoreChatsCommand {
@@ -19,7 +20,12 @@ object MoreChatsCommand {
 
     private val FILTER_SUGGESTIONS = SuggestionProvider<FabricClientCommandSource> { context, builder ->
         val windowName = StringArgumentType.getString(context, "chatName")
-        WindowManager.getWindow(windowName)?.filters?.forEach { builder.suggest(it) }
+        WindowManager.getWindow(windowName)?.filters?.forEach { builder.suggest(it.keyword) }
+        builder.buildFuture()
+    }
+
+    private val FILTER_TYPE_SUGGESTIONS = SuggestionProvider<FabricClientCommandSource> { _, builder ->
+        FilterType.entries.forEach { builder.suggest(it.name) }
         builder.buildFuture()
     }
 
@@ -53,14 +59,29 @@ object MoreChatsCommand {
                                 .then(
                                     ClientCommandManager.literal("add")
                                         .then(
-                                            ClientCommandManager.argument("keyword", StringArgumentType.greedyString())
-                                                .executes(::executeFilterAdd)
+                                            ClientCommandManager.argument("keyword", StringArgumentType.word())
+                                                // Without type - defaults to DUPLICATE
+                                                .executes { context -> executeFilterAdd(context, FilterType.DUPLICATE) }
+                                                .then(
+                                                    ClientCommandManager.argument("type", StringArgumentType.word())
+                                                        .suggests(FILTER_TYPE_SUGGESTIONS)
+                                                        .executes { context ->
+                                                            val typeStr = StringArgumentType.getString(context, "type")
+                                                            val type = try {
+                                                                FilterType.valueOf(typeStr.uppercase())
+                                                            } catch (e: IllegalArgumentException) {
+                                                                context.source.sendError(Text.literal("§cInvalid filter type! Use: DUPLICATE or REDIRECT"))
+                                                                return@executes 0
+                                                            }
+                                                            executeFilterAdd(context, type)
+                                                        }
+                                                )
                                         )
                                 )
                                 .then(
                                     ClientCommandManager.literal("remove")
                                         .then(
-                                            ClientCommandManager.argument("keyword", StringArgumentType.greedyString())
+                                            ClientCommandManager.argument("keyword", StringArgumentType.word())
                                                 .suggests(FILTER_SUGGESTIONS)
                                                 .executes(::executeFilterRemove)
                                         )
@@ -76,6 +97,12 @@ object MoreChatsCommand {
 
     private fun executeAdd(context: CommandContext<FabricClientCommandSource>): Int {
         val chatName = StringArgumentType.getString(context, "chatName")
+
+        if (chatName.equals(WindowManager.MAIN_WINDOW_NAME, ignoreCase = true)) {
+            context.source.sendError(Text.literal("§cName '${WindowManager.MAIN_WINDOW_NAME}' is reserved!"))
+            return 0
+        }
+
         return if (WindowManager.addWindow(chatName)) {
             context.source.sendFeedback(Text.literal("§aChat window '$chatName' created! Open chat (T) to drag/resize it."))
             1
@@ -87,11 +114,17 @@ object MoreChatsCommand {
 
     private fun executeRemove(context: CommandContext<FabricClientCommandSource>): Int {
         val chatName = StringArgumentType.getString(context, "chatName")
+
+        if (chatName.equals(WindowManager.MAIN_WINDOW_NAME, ignoreCase = true)) {
+            context.source.sendError(Text.literal("§cCannot remove '${WindowManager.MAIN_WINDOW_NAME}' window!"))
+            return 0
+        }
+
         return if (WindowManager.removeWindow(chatName)) {
             context.source.sendFeedback(Text.literal("§aChat window '$chatName' removed!"))
             1
         } else {
-            context.source.sendError(Text.literal("§cCannot remove '$chatName'! (Main window cannot be removed)"))
+            context.source.sendError(Text.literal("§cChat window '$chatName' does not exist!"))
             0
         }
     }
@@ -108,7 +141,7 @@ object MoreChatsCommand {
         return 1
     }
 
-    private fun executeFilterAdd(context: CommandContext<FabricClientCommandSource>): Int {
+    private fun executeFilterAdd(context: CommandContext<FabricClientCommandSource>, type: FilterType): Int {
         val chatName = StringArgumentType.getString(context, "chatName")
         val keyword = StringArgumentType.getString(context, "keyword")
 
@@ -119,11 +152,11 @@ object MoreChatsCommand {
                 0
             }
             window.isMain -> {
-                context.source.sendError(Text.literal("§cCannot add filters to the main window!"))
+                context.source.sendError(Text.literal("§cCannot add filters to the ${WindowManager.MAIN_WINDOW_NAME} window!"))
                 0
             }
-            WindowManager.addFilter(chatName, keyword) -> {
-                context.source.sendFeedback(Text.literal("§aFilter '$keyword' added to '$chatName'!"))
+            WindowManager.addFilter(chatName, keyword, type) -> {
+                context.source.sendFeedback(Text.literal("§aFilter '$keyword' (${type.name}) added to '$chatName'!"))
                 1
             }
             else -> {
@@ -166,7 +199,8 @@ object MoreChatsCommand {
             } else {
                 context.source.sendFeedback(Text.literal("§6Filters for '${window.name}':"))
                 window.filters.forEach { filter ->
-                    context.source.sendFeedback(Text.literal("  §f- $filter"))
+                    val typeColor = if (filter.type == FilterType.REDIRECT) "§c" else "§a"
+                    context.source.sendFeedback(Text.literal("  §f- ${filter.keyword} $typeColor[${filter.type.name}]"))
                 }
             }
             1

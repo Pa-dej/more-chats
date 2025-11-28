@@ -5,15 +5,16 @@ import net.minecraft.client.gui.DrawContext
 import net.minecraft.text.Text
 
 object WindowManager {
+    const val MAIN_WINDOW_NAME = "Main"
+
     private val windows = mutableListOf<ChatWindow>()
     private var activeWindow: ChatWindow? = null
     private var tickCounter = 0
 
     init {
         // Create main chat window
-        val client = MinecraftClient.getInstance()
         val mainWindow = ChatWindow(
-            name = "All",
+            name = MAIN_WINDOW_NAME,
             x = 2,
             y = 0, // Will be set properly on first render
             width = 320,
@@ -26,6 +27,8 @@ object WindowManager {
     fun getWindows(): List<ChatWindow> = windows.toList()
 
     fun addWindow(name: String, x: Int? = null, y: Int? = null): Boolean {
+        // Reserve "Main" name
+        if (name.equals(MAIN_WINDOW_NAME, ignoreCase = true)) return false
         if (windows.any { it.name.equals(name, ignoreCase = true) }) return false
 
         val client = MinecraftClient.getInstance()
@@ -56,26 +59,56 @@ object WindowManager {
 
     fun getWindowNames(): List<String> = windows.map { it.name }
 
-    fun addFilter(windowName: String, keyword: String): Boolean {
+    fun addFilter(windowName: String, keyword: String, type: FilterType = FilterType.DUPLICATE): Boolean {
         val window = getWindow(windowName) ?: return false
         if (window.isMain) return false
-        return window.filters.add(keyword.lowercase())
+        // Check if filter with same keyword already exists
+        if (window.filters.any { it.keyword.equals(keyword, ignoreCase = true) }) return false
+        window.filters.add(ChatFilter(keyword.lowercase(), type))
+        return true
     }
 
     fun removeFilter(windowName: String, keyword: String): Boolean {
         val window = getWindow(windowName) ?: return false
-        return window.filters.remove(keyword.lowercase())
+        return window.filters.removeIf { it.keyword.equals(keyword, ignoreCase = true) }
     }
 
-    fun onChatMessage(message: Text) {
-        val chatMessage = ChatMessage(text = message, addedTime = tickCounter)
+    fun getFilter(windowName: String, keyword: String): ChatFilter? {
+        val window = getWindow(windowName) ?: return null
+        return window.filters.find { it.keyword.equals(keyword, ignoreCase = true) }
+    }
 
+    /**
+     * Process incoming chat message.
+     * @return true if message should be shown in vanilla chat (Main), false if redirected
+     */
+    fun onChatMessage(message: Text): Boolean {
+        val chatMessage = ChatMessage(text = message, addedTime = tickCounter)
+        val mainWindow = windows.find { it.isMain }
+        var shouldShowInMain = true
+
+        // First pass: check all non-main windows for matching filters
         for (window in windows) {
-            if (window.shouldAddMessage(message)) {
+            if (window.isMain) continue
+
+            val matchingFilter = window.getMatchingFilter(message)
+            if (matchingFilter != null) {
                 window.addMessage(chatMessage)
                 window.incrementUnread()
+
+                // If any REDIRECT filter matches, don't show in Main
+                if (matchingFilter.type == FilterType.REDIRECT) {
+                    shouldShowInMain = false
+                }
             }
         }
+
+        // Add to Main window only if not redirected
+        if (shouldShowInMain && mainWindow != null) {
+            mainWindow.addMessage(chatMessage)
+        }
+
+        return shouldShowInMain
     }
 
     fun render(context: DrawContext, mouseX: Int, mouseY: Int, isEditMode: Boolean) {

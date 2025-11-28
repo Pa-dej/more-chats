@@ -12,7 +12,7 @@ class ChatWindow(
     var y: Int,
     var width: Int = 200,
     var height: Int = 100,
-    val filters: MutableSet<String> = mutableSetOf(),
+    val filters: MutableList<ChatFilter> = mutableListOf(),
     val isMain: Boolean = false
 ) {
     val messages: MutableList<ChatMessage> = mutableListOf()
@@ -35,11 +35,15 @@ class ChatWindow(
         const val PADDING = 4
     }
 
+    fun getMatchingFilter(message: Text): ChatFilter? {
+        if (isMain) return null
+        val messageString = message.string
+        return filters.find { it.matches(messageString) }
+    }
+
     fun shouldAddMessage(message: Text): Boolean {
         if (isMain) return true
-        if (filters.isEmpty()) return false
-        val messageString = message.string.lowercase()
-        return filters.any { filter -> messageString.contains(filter.lowercase()) }
+        return getMatchingFilter(message) != null
     }
 
     fun addMessage(message: ChatMessage) {
