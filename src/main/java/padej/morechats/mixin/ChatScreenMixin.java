@@ -36,7 +36,7 @@ public abstract class ChatScreenMixin extends Screen {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            WindowManager.INSTANCE.handleMouseRelease((int) mouseX, (int) mouseY, button);
+            WindowManager.INSTANCE.handleMouseRelease();
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }

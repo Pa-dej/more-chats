@@ -3,7 +3,7 @@ package padej.morechats.chat
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.text.Text
-import java.util.UUID
+import java.util.*
 
 class ChatWindow(
     val id: UUID = UUID.randomUUID(),
@@ -52,11 +52,6 @@ class ChatWindow(
         return filters.find { it.matches(messageString) }
     }
 
-    fun shouldAddMessage(message: Text): Boolean {
-        if (isMain) return true
-        return getMatchingFilter(message) != null
-    }
-
     fun addMessage(message: ChatMessage) {
         messages.add(0, message)
         if (messages.size > MAX_MESSAGES) {
@@ -78,7 +73,8 @@ class ChatWindow(
         // Header (if shown)
         val headerHeight = if (showHeader) HEADER_HEIGHT else 0
         if (showHeader) {
-            val headerColor = if (isMouseOverHeader(mouseX, mouseY) && isEditMode) 0xC0404040.toInt() else 0xC0202020.toInt()
+            val headerColor =
+                if (isMouseOverHeader(mouseX, mouseY) && isEditMode) 0xC0404040.toInt() else 0xC0202020.toInt()
             context.fill(x, y, x + width, y + HEADER_HEIGHT, headerColor)
 
             // Title
@@ -90,16 +86,20 @@ class ChatWindow(
                 val minBtnX = x + width - BUTTON_SIZE * 2 - 4
                 val minBtnY = y + 1
                 val minBtnHover = isMouseOverMinimizeButton(mouseX, mouseY)
-                context.fill(minBtnX, minBtnY, minBtnX + BUTTON_SIZE, minBtnY + BUTTON_SIZE,
-                    if (minBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt())
+                context.fill(
+                    minBtnX, minBtnY, minBtnX + BUTTON_SIZE, minBtnY + BUTTON_SIZE,
+                    if (minBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt()
+                )
                 context.drawText(textRenderer, "-", minBtnX + 3, minBtnY + 1, 0xFFFFFF, false)
 
                 // Hide header button (^)
                 val hideBtnX = x + width - BUTTON_SIZE - 2
                 val hideBtnY = y + 1
                 val hideBtnHover = isMouseOverHideHeaderButton(mouseX, mouseY)
-                context.fill(hideBtnX, hideBtnY, hideBtnX + BUTTON_SIZE, hideBtnY + BUTTON_SIZE,
-                    if (hideBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt())
+                context.fill(
+                    hideBtnX, hideBtnY, hideBtnX + BUTTON_SIZE, hideBtnY + BUTTON_SIZE,
+                    if (hideBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt()
+                )
                 context.drawText(textRenderer, "^", hideBtnX + 2, hideBtnY + 1, 0xFFFFFF, false)
             }
         }
@@ -131,7 +131,11 @@ class ChatWindow(
         renderMessages(context, textRenderer, headerHeight)
     }
 
-    private fun renderMessages(context: DrawContext, textRenderer: net.minecraft.client.font.TextRenderer, headerHeight: Int) {
+    private fun renderMessages(
+        context: DrawContext,
+        textRenderer: net.minecraft.client.font.TextRenderer,
+        headerHeight: Int
+    ) {
         val contentY = y + headerHeight + PADDING
         val contentHeight = height - headerHeight - PADDING * 2
         val maxLines = contentHeight / LINE_HEIGHT
@@ -185,9 +189,9 @@ class ChatWindow(
     fun isMouseOverResizeHandle(mouseX: Int, mouseY: Int): Boolean {
         if (isMinimized) return false
         return mouseX >= x + width - RESIZE_HANDLE_SIZE &&
-               mouseX <= x + width &&
-               mouseY >= y + height - RESIZE_HANDLE_SIZE &&
-               mouseY <= y + height
+                mouseX <= x + width &&
+                mouseY >= y + height - RESIZE_HANDLE_SIZE &&
+                mouseY <= y + height
     }
 
     fun isMouseOverMinimizeButton(mouseX: Int, mouseY: Int): Boolean {

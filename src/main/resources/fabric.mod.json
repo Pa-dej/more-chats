@@ -12,9 +12,6 @@
   "entrypoints": {
     "client": [
       "padej.morechats.client.Client"
-    ],
-    "main": [
-      "padej.morechats.Main"
     ]
   },
   "mixins": [

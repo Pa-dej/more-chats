@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.text.Text
 import org.lwjgl.glfw.GLFW
+import padej.morechats.config.Config
 
 object WindowManager {
     const val MAIN_WINDOW_NAME = "Main"
@@ -55,6 +56,7 @@ object WindowManager {
             height = 120
         )
         windows.add(newWindow)
+        Config.save()
         return true
     }
 
@@ -63,6 +65,7 @@ object WindowManager {
         if (window == null || window.isMain) return false
         windows.remove(window)
         if (activeWindow == window) activeWindow = null
+        Config.save()
         return true
     }
 
@@ -78,17 +81,15 @@ object WindowManager {
         // Check if filter with same keyword already exists
         if (window.filters.any { it.keyword.equals(keyword, ignoreCase = true) }) return false
         window.filters.add(ChatFilter(keyword.lowercase(), type))
+        Config.save()
         return true
     }
 
     fun removeFilter(windowName: String, keyword: String): Boolean {
         val window = getWindow(windowName) ?: return false
-        return window.filters.removeIf { it.keyword.equals(keyword, ignoreCase = true) }
-    }
-
-    fun getFilter(windowName: String, keyword: String): ChatFilter? {
-        val window = getWindow(windowName) ?: return null
-        return window.filters.find { it.keyword.equals(keyword, ignoreCase = true) }
+        val removed = window.filters.removeIf { it.keyword.equals(keyword, ignoreCase = true) }
+        if (removed) Config.save()
+        return removed
     }
 
     /**
@@ -194,6 +195,7 @@ object WindowManager {
                 if (item.contains(mouseX, mouseY)) {
                     item.window.restore()
                     activeWindow = item.window
+                    Config.save()
                     return true
                 }
             }
@@ -211,14 +213,17 @@ object WindowManager {
                     when {
                         window.isMouseOverMinimizeButton(mouseX, mouseY) -> {
                             window.minimize()
+                            Config.save()
                             return true
                         }
                         window.isMouseOverHideHeaderButton(mouseX, mouseY) -> {
                             window.toggleHeader()
+                            Config.save()
                             return true
                         }
                         window.isMouseOverShowHeaderArea(mouseX, mouseY) -> {
                             window.toggleHeader()
+                            Config.save()
                             return true
                         }
                         window.isMouseOverResizeHandle(mouseX, mouseY) -> {
@@ -270,7 +275,7 @@ object WindowManager {
         return windows.any { it.isDragging || it.isResizing }
     }
 
-    fun handleMouseRelease(mouseX: Int, mouseY: Int, button: Int): Boolean {
+    fun handleMouseRelease(): Boolean {
         var handled = false
         for (window in windows) {
             if (window.isDragging || window.isResizing) {
@@ -278,6 +283,7 @@ object WindowManager {
                 handled = true
             }
         }
+        if (handled) Config.save()
         return handled
     }
 
@@ -290,14 +296,4 @@ object WindowManager {
         }
         return false
     }
-
-    fun isMouseOverAnyWindow(mouseX: Int, mouseY: Int): Boolean {
-        return windows.any { !it.isMinimized && it.isMouseOver(mouseX, mouseY) }
-    }
-
-    fun tick() {
-        tickCounter++
-    }
-
-    fun getTickCounter(): Int = tickCounter
 }
