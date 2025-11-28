@@ -98,7 +98,7 @@ class ChatWindow(
             context.fill(x, y, x + width, y + HEADER_HEIGHT, headerColor)
 
             // Title
-            context.drawText(textRenderer, name, x + 4, y + 2, 0xFFFFFF, false)
+            context.drawText(textRenderer, name, x + 4, y + 2, -1, false)
 
             // Buttons in edit mode
             if (isEditMode) {
@@ -110,7 +110,7 @@ class ChatWindow(
                     minBtnX, minBtnY, minBtnX + BUTTON_SIZE, minBtnY + BUTTON_SIZE,
                     if (minBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt()
                 )
-                context.drawText(textRenderer, "-", minBtnX + 3, minBtnY + 1, 0xFFFFFF, false)
+                context.drawText(textRenderer, "-", minBtnX + 3, minBtnY + 1, -1, false)
 
                 // Hide header button (^)
                 val hideBtnX = x + width - BUTTON_SIZE - 2
@@ -120,7 +120,7 @@ class ChatWindow(
                     hideBtnX, hideBtnY, hideBtnX + BUTTON_SIZE, hideBtnY + BUTTON_SIZE,
                     if (hideBtnHover) 0xFFFFAA00.toInt() else 0xFF666666.toInt()
                 )
-                context.drawText(textRenderer, "^", hideBtnX + 2, hideBtnY + 1, 0xFFFFFF, false)
+                context.drawText(textRenderer, "^", hideBtnX + 2, hideBtnY + 1, -1, false)
             }
         }
 
@@ -248,7 +248,7 @@ class ChatWindow(
 
             // Draw text
             for ((drawY, orderedText) in linesToDraw) {
-                context.drawText(textRenderer, orderedText, x + PADDING, drawY, 0xFFFFFF, false)
+                context.drawText(textRenderer, orderedText, x + PADDING, drawY, -1, false)
                 lineY -= LINE_HEIGHT
                 linesDrawn++
             }

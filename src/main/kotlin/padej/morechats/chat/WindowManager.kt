@@ -186,7 +186,7 @@ object WindowManager {
             context.fill(itemX, taskbarY + 2, itemX + TASKBAR_ITEM_WIDTH, taskbarY + TASKBAR_HEIGHT - 2, itemColor)
 
             // Item text (truncated name)
-            context.drawText(textRenderer, window.name.take(6), itemX + 2, taskbarY + 3, 0xFFFFFF, false)
+            context.drawText(textRenderer, window.name.take(6), itemX + 2, taskbarY + 3, -1, false)
 
             // Store bounds for click detection
             taskbarItems.add(TaskbarItemBounds(window, itemX, taskbarY, TASKBAR_ITEM_WIDTH, TASKBAR_HEIGHT))
