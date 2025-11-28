@@ -188,6 +188,28 @@ object WindowManager {
     }
 
     fun handleMouseClick(mouseX: Int, mouseY: Int, button: Int, isEditMode: Boolean): Boolean {
+        // Handle Ctrl+RMB to copy message
+        if (button == 1) {
+            val client = MinecraftClient.getInstance()
+            val windowHandle = client.window.handle
+            val ctrlPressed = GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS ||
+                              GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS
+
+            if (ctrlPressed) {
+                for (window in windows.reversed()) {
+                    if (window.isMinimized) continue
+                    val message = window.getMessageAt(mouseX, mouseY)
+                    if (message != null) {
+                        // Remove formatting codes (§X)
+                        val plainText = message.text.string.replace(Regex("§[0-9a-fk-or]"), "")
+                        client.keyboard.clipboard = plainText
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
         if (button != 0) return false
 
         // Check taskbar clicks first (in edit mode)

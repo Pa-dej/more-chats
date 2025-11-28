@@ -180,6 +180,45 @@ class ChatWindow(
         scrollOffset = (scrollOffset + amount).coerceIn(0, (messages.size - 1).coerceAtLeast(0))
     }
 
+    fun getMessageAt(mouseX: Int, mouseY: Int): ChatMessage? {
+        if (isMinimized) return null
+
+        val client = MinecraftClient.getInstance()
+        val textRenderer = client.textRenderer
+        val headerHeight = if (showHeader) HEADER_HEIGHT else 0
+        val contentY = y + headerHeight + PADDING
+        val contentHeight = height - headerHeight - PADDING * 2
+        val maxLines = contentHeight / LINE_HEIGHT
+
+        // Check if mouse is in content area
+        if (mouseX < x + PADDING || mouseX > x + width - PADDING) return null
+        if (mouseY < contentY || mouseY > y + height - PADDING) return null
+
+        var lineY = y + height - PADDING - LINE_HEIGHT
+        var linesDrawn = 0
+        var messageIndex = scrollOffset
+
+        while (linesDrawn < maxLines && messageIndex < messages.size) {
+            val msg = messages[messageIndex]
+            val wrappedLines = textRenderer.wrapLines(msg.text, width - PADDING * 2)
+
+            for (i in wrappedLines.indices.reversed()) {
+                if (linesDrawn >= maxLines) break
+                if (lineY < contentY) break
+
+                // Check if mouse is on this line
+                if (mouseY >= lineY && mouseY < lineY + LINE_HEIGHT) {
+                    return msg
+                }
+
+                lineY -= LINE_HEIGHT
+                linesDrawn++
+            }
+            messageIndex++
+        }
+        return null
+    }
+
     fun isMouseOver(mouseX: Int, mouseY: Int): Boolean {
         if (isMinimized) return false
         return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height

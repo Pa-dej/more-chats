@@ -28,7 +28,7 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (button == 0 && WindowManager.INSTANCE.handleMouseClick((int) mouseX, (int) mouseY, button, true)) {
+        if (WindowManager.INSTANCE.handleMouseClick((int) mouseX, (int) mouseY, button, true)) {
             cir.setReturnValue(true);
         }
     }
