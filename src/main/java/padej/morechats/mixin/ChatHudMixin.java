@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.client.gui.hud.MessageIndicator;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.network.message.MessageSignatureData;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Final;
@@ -28,8 +29,11 @@ public abstract class ChatHudMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void onRender(DrawContext context, int currentTick, int mouseX, int mouseY, boolean focused, CallbackInfo ci) {
+        // Check if chat screen is open (edit mode)
+        boolean isEditMode = client.currentScreen instanceof ChatScreen;
+
         // Render our custom windows instead of vanilla chat
-        WindowManager.INSTANCE.render(context, mouseX, mouseY, false);
+        WindowManager.INSTANCE.render(context, mouseX, mouseY, isEditMode);
         ci.cancel();
     }
 }

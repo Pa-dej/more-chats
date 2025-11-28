@@ -6,10 +6,22 @@ import net.minecraft.text.Text
 
 object WindowManager {
     const val MAIN_WINDOW_NAME = "Main"
+    private const val TASKBAR_HEIGHT = 14
+    private const val TASKBAR_ITEM_WIDTH = 50
+    private const val TASKBAR_ITEM_SPACING = 2
+    private const val TASKBAR_PADDING = 4
 
     private val windows = mutableListOf<ChatWindow>()
     private var activeWindow: ChatWindow? = null
     private var tickCounter = 0
+
+    // Taskbar item bounds for click detection
+    private data class TaskbarItemBounds(val window: ChatWindow, val x: Int, val y: Int, val width: Int, val height: Int) {
+        fun contains(mouseX: Int, mouseY: Int): Boolean {
+            return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height
+        }
+    }
+    private var taskbarItems = mutableListOf<TaskbarItemBounds>()
 
     init {
         // Create main chat window
@@ -121,24 +133,102 @@ object WindowManager {
             mainWindow.y = screenHeight - mainWindow.height - 40
         }
 
-        // Render all windows (active window last so it's on top)
-        val sortedWindows = windows.sortedBy { it == activeWindow }
+        // Render all non-minimized windows (active window last so it's on top)
+        val sortedWindows = windows.filter { !it.isMinimized }.sortedBy { it == activeWindow }
         for (window in sortedWindows) {
             window.render(context, mouseX, mouseY, isEditMode)
+        }
+
+        // Render taskbar for minimized windows (only in edit mode)
+        if (isEditMode) {
+            renderTaskbar(context, mouseX, mouseY)
+        }
+    }
+
+    private fun renderTaskbar(context: DrawContext, mouseX: Int, mouseY: Int) {
+        val minimizedWindows = windows.filter { it.isMinimized }
+        if (minimizedWindows.isEmpty()) return
+
+        val client = MinecraftClient.getInstance()
+        val textRenderer = client.textRenderer
+        val screenWidth = client.window.scaledWidth
+
+        taskbarItems.clear()
+
+        // Calculate taskbar width
+        val totalWidth = minimizedWindows.size * (TASKBAR_ITEM_WIDTH + TASKBAR_ITEM_SPACING) - TASKBAR_ITEM_SPACING + TASKBAR_PADDING * 2
+        val taskbarX = (screenWidth - totalWidth) / 2
+        val taskbarY = TASKBAR_PADDING
+
+        // Taskbar background
+        context.fill(taskbarX, taskbarY, taskbarX + totalWidth, taskbarY + TASKBAR_HEIGHT, 0xE0202020.toInt())
+        context.drawBorder(taskbarX, taskbarY, totalWidth, TASKBAR_HEIGHT, 0xFF404040.toInt())
+
+        // Render taskbar items
+        var itemX = taskbarX + TASKBAR_PADDING
+        for (window in minimizedWindows) {
+            val isHovered = mouseX >= itemX && mouseX <= itemX + TASKBAR_ITEM_WIDTH &&
+                           mouseY >= taskbarY && mouseY <= taskbarY + TASKBAR_HEIGHT
+
+            // Item background
+            val itemColor = when {
+                isHovered -> 0xFF505050.toInt()
+                window.unreadCount > 0 -> 0xFF404060.toInt()
+                else -> 0xFF303030.toInt()
+            }
+            context.fill(itemX, taskbarY + 2, itemX + TASKBAR_ITEM_WIDTH, taskbarY + TASKBAR_HEIGHT - 2, itemColor)
+
+            // Item text (truncated name)
+            val displayName = if (window.unreadCount > 0) {
+                "${window.name.take(3)}(${window.unreadCount})"
+            } else {
+                window.name.take(6)
+            }
+            context.drawText(textRenderer, displayName, itemX + 2, taskbarY + 3, 0xFFFFFF, false)
+
+            // Store bounds for click detection
+            taskbarItems.add(TaskbarItemBounds(window, itemX, taskbarY, TASKBAR_ITEM_WIDTH, TASKBAR_HEIGHT))
+
+            itemX += TASKBAR_ITEM_WIDTH + TASKBAR_ITEM_SPACING
         }
     }
 
     fun handleMouseClick(mouseX: Int, mouseY: Int, button: Int, isEditMode: Boolean): Boolean {
         if (button != 0) return false
 
+        // Check taskbar clicks first (in edit mode)
+        if (isEditMode) {
+            for (item in taskbarItems) {
+                if (item.contains(mouseX, mouseY)) {
+                    item.window.restore()
+                    activeWindow = item.window
+                    return true
+                }
+            }
+        }
+
         // Check windows in reverse order (top to bottom)
         for (window in windows.reversed()) {
+            if (window.isMinimized) continue
+
             if (window.isMouseOver(mouseX, mouseY)) {
                 activeWindow = window
                 window.resetUnread()
 
                 if (isEditMode) {
                     when {
+                        window.isMouseOverMinimizeButton(mouseX, mouseY) -> {
+                            window.minimize()
+                            return true
+                        }
+                        window.isMouseOverHideHeaderButton(mouseX, mouseY) -> {
+                            window.toggleHeader()
+                            return true
+                        }
+                        window.isMouseOverShowHeaderArea(mouseX, mouseY) -> {
+                            window.toggleHeader()
+                            return true
+                        }
                         window.isMouseOverResizeHandle(mouseX, mouseY) -> {
                             window.startResize(mouseX, mouseY)
                             return true
@@ -191,7 +281,7 @@ object WindowManager {
 
     fun handleScroll(mouseX: Int, mouseY: Int, amount: Double): Boolean {
         for (window in windows.reversed()) {
-            if (window.isMouseOver(mouseX, mouseY)) {
+            if (!window.isMinimized && window.isMouseOver(mouseX, mouseY)) {
                 window.scroll(if (amount > 0) -1 else 1)
                 return true
             }
@@ -200,7 +290,7 @@ object WindowManager {
     }
 
     fun isMouseOverAnyWindow(mouseX: Int, mouseY: Int): Boolean {
-        return windows.any { it.isMouseOver(mouseX, mouseY) }
+        return windows.any { !it.isMinimized && it.isMouseOver(mouseX, mouseY) }
     }
 
     fun tick() {

@@ -20,12 +20,10 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        // Handle dragging during render
+        // Only handle dragging, rendering is done in ChatHud
         if (WindowManager.INSTANCE.isAnyWindowDraggingOrResizing()) {
             WindowManager.INSTANCE.handleMouseDrag(mouseX, mouseY);
         }
-        // Render windows in edit mode when chat screen is open
-        WindowManager.INSTANCE.render(context, mouseX, mouseY, true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
