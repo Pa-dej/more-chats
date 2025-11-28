@@ -245,17 +245,33 @@ class ChatWindow(
         dragOffsetY = mouseY
     }
 
-    fun updateDrag(mouseX: Int, mouseY: Int, screenWidth: Int, screenHeight: Int) {
+    fun updateDrag(mouseX: Int, mouseY: Int, screenWidth: Int, screenHeight: Int, gridSize: Int = 1) {
         if (isDragging) {
-            x = (mouseX - dragOffsetX).coerceIn(0, screenWidth - width)
-            y = (mouseY - dragOffsetY).coerceIn(0, screenHeight - height)
+            var newX = (mouseX - dragOffsetX).coerceIn(0, screenWidth - width)
+            var newY = (mouseY - dragOffsetY).coerceIn(0, screenHeight - height)
+
+            // Snap to grid if gridSize > 1
+            if (gridSize > 1) {
+                newX = (newX / gridSize) * gridSize
+                newY = (newY / gridSize) * gridSize
+            }
+
+            x = newX
+            y = newY
         }
     }
 
-    fun updateResize(mouseX: Int, mouseY: Int, screenWidth: Int, screenHeight: Int) {
+    fun updateResize(mouseX: Int, mouseY: Int, screenWidth: Int, screenHeight: Int, gridSize: Int = 1) {
         if (isResizing) {
-            val newWidth = (width + (mouseX - dragOffsetX)).coerceIn(MIN_WIDTH, screenWidth - x)
-            val newHeight = (height + (mouseY - dragOffsetY)).coerceIn(MIN_HEIGHT, screenHeight - y)
+            var newWidth = (width + (mouseX - dragOffsetX)).coerceIn(MIN_WIDTH, screenWidth - x)
+            var newHeight = (height + (mouseY - dragOffsetY)).coerceIn(MIN_HEIGHT, screenHeight - y)
+
+            // Snap to grid if gridSize > 1
+            if (gridSize > 1) {
+                newWidth = (newWidth / gridSize) * gridSize
+                newHeight = (newHeight / gridSize) * gridSize
+            }
+
             width = newWidth
             height = newHeight
             dragOffsetX = mouseX

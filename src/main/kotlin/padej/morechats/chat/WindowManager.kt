@@ -3,6 +3,7 @@ package padej.morechats.chat
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.text.Text
+import org.lwjgl.glfw.GLFW
 
 object WindowManager {
     const val MAIN_WINDOW_NAME = "Main"
@@ -241,14 +242,24 @@ object WindowManager {
         val client = MinecraftClient.getInstance()
         val screenWidth = client.window.scaledWidth
         val screenHeight = client.window.scaledHeight
+        val windowHandle = client.window.handle
+
+        // Determine grid size based on modifier keys
+        val gridSize = when (GLFW.GLFW_PRESS) {
+            GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT_ALT),
+            GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT_ALT) -> 5
+            GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_LEFT_CONTROL),
+            GLFW.glfwGetKey(windowHandle, GLFW.GLFW_KEY_RIGHT_CONTROL) -> 10
+            else -> 1
+        }
 
         for (window in windows) {
             if (window.isDragging) {
-                window.updateDrag(mouseX, mouseY, screenWidth, screenHeight)
+                window.updateDrag(mouseX, mouseY, screenWidth, screenHeight, gridSize)
                 return true
             }
             if (window.isResizing) {
-                window.updateResize(mouseX, mouseY, screenWidth, screenHeight)
+                window.updateResize(mouseX, mouseY, screenWidth, screenHeight, gridSize)
                 return true
             }
         }
