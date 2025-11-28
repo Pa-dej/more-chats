@@ -171,20 +171,11 @@ object WindowManager {
                            mouseY >= taskbarY && mouseY <= taskbarY + TASKBAR_HEIGHT
 
             // Item background
-            val itemColor = when {
-                isHovered -> 0xFF505050.toInt()
-                window.unreadCount > 0 -> 0xFF404060.toInt()
-                else -> 0xFF303030.toInt()
-            }
+            val itemColor = if (isHovered) 0xFF505050.toInt() else 0xFF303030.toInt()
             context.fill(itemX, taskbarY + 2, itemX + TASKBAR_ITEM_WIDTH, taskbarY + TASKBAR_HEIGHT - 2, itemColor)
 
             // Item text (truncated name)
-            val displayName = if (window.unreadCount > 0) {
-                "${window.name.take(3)}(${window.unreadCount})"
-            } else {
-                window.name.take(6)
-            }
-            context.drawText(textRenderer, displayName, itemX + 2, taskbarY + 3, 0xFFFFFF, false)
+            context.drawText(textRenderer, window.name.take(6), itemX + 2, taskbarY + 3, 0xFFFFFF, false)
 
             // Store bounds for click detection
             taskbarItems.add(TaskbarItemBounds(window, itemX, taskbarY, TASKBAR_ITEM_WIDTH, TASKBAR_HEIGHT))

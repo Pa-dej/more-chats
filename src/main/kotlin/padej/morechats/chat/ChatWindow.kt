@@ -82,8 +82,7 @@ class ChatWindow(
             context.fill(x, y, x + width, y + HEADER_HEIGHT, headerColor)
 
             // Title
-            val title = if (unreadCount > 0 && !isMain) "$name ($unreadCount)" else name
-            context.drawText(textRenderer, title, x + 4, y + 2, 0xFFFFFF, false)
+            context.drawText(textRenderer, name, x + 4, y + 2, 0xFFFFFF, false)
 
             // Buttons in edit mode
             if (isEditMode) {

@@ -20,7 +20,10 @@ object MoreChatsCommand {
 
     private val FILTER_SUGGESTIONS = SuggestionProvider<FabricClientCommandSource> { context, builder ->
         val windowName = StringArgumentType.getString(context, "chatName")
-        WindowManager.getWindow(windowName)?.filters?.forEach { builder.suggest(it.keyword) }
+        WindowManager.getWindow(windowName)?.filters?.forEach {
+            // Always wrap in quotes for StringArgumentType.string()
+            builder.suggest("\"${it.keyword}\"")
+        }
         builder.buildFuture()
     }
 
@@ -59,7 +62,7 @@ object MoreChatsCommand {
                                 .then(
                                     ClientCommandManager.literal("add")
                                         .then(
-                                            ClientCommandManager.argument("keyword", StringArgumentType.word())
+                                            ClientCommandManager.argument("keyword", StringArgumentType.string())
                                                 // Without type - defaults to DUPLICATE
                                                 .executes { context -> executeFilterAdd(context, FilterType.DUPLICATE) }
                                                 .then(
@@ -81,7 +84,7 @@ object MoreChatsCommand {
                                 .then(
                                     ClientCommandManager.literal("remove")
                                         .then(
-                                            ClientCommandManager.argument("keyword", StringArgumentType.word())
+                                            ClientCommandManager.argument("keyword", StringArgumentType.string())
                                                 .suggests(FILTER_SUGGESTIONS)
                                                 .executes(::executeFilterRemove)
                                         )
@@ -200,7 +203,8 @@ object MoreChatsCommand {
                 context.source.sendFeedback(Text.literal("§6Filters for '${window.name}':"))
                 window.filters.forEach { filter ->
                     val typeColor = if (filter.type == FilterType.REDIRECT) "§c" else "§a"
-                    context.source.sendFeedback(Text.literal("  §f- ${filter.keyword} $typeColor[${filter.type.name}]"))
+                    val keywordDisplay = "\"${filter.keyword}\""
+                    context.source.sendFeedback(Text.literal("  §f- $keywordDisplay $typeColor[${filter.type.name}]"))
                 }
             }
             1
