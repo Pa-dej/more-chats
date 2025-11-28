@@ -116,7 +116,8 @@ object WindowManager {
                         }
                     }
                 }
-                return true
+                // Don't consume click if not on header/resize - let chat input work
+                return false
             }
         }
         return false
@@ -138,6 +139,10 @@ object WindowManager {
             }
         }
         return false
+    }
+
+    fun isAnyWindowDraggingOrResizing(): Boolean {
+        return windows.any { it.isDragging || it.isResizing }
     }
 
     fun handleMouseRelease(mouseX: Int, mouseY: Int, button: Int): Boolean {

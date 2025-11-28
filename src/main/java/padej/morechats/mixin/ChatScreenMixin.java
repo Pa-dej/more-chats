@@ -20,15 +20,27 @@ public abstract class ChatScreenMixin extends Screen {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void onRender(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        // Handle dragging during render
+        if (WindowManager.INSTANCE.isAnyWindowDraggingOrResizing()) {
+            WindowManager.INSTANCE.handleMouseDrag(mouseX, mouseY);
+        }
         // Render windows in edit mode when chat screen is open
         WindowManager.INSTANCE.render(context, mouseX, mouseY, true);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (WindowManager.INSTANCE.handleMouseClick((int) mouseX, (int) mouseY, button, true)) {
+        if (button == 0 && WindowManager.INSTANCE.handleMouseClick((int) mouseX, (int) mouseY, button, true)) {
             cir.setReturnValue(true);
         }
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            WindowManager.INSTANCE.handleMouseRelease((int) mouseX, (int) mouseY, button);
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
