@@ -276,6 +276,16 @@ class ChatWindow(
         }
     }
 
+    /**
+     * Initialize saved position/size for minimized windows loaded from config
+     */
+    fun initSavedState() {
+        savedX = x
+        savedY = y
+        savedWidth = width
+        savedHeight = height
+    }
+
     fun toggleHeader() {
         showHeader = !showHeader
     }

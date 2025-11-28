@@ -93,6 +93,7 @@ object Config {
                         height = windowData.height
                         isMinimized = windowData.isMinimized
                         showHeader = windowData.showHeader
+                        initSavedState()
                     }
                 } else {
                     // Create custom window
@@ -103,6 +104,7 @@ object Config {
                             height = windowData.height
                             isMinimized = windowData.isMinimized
                             showHeader = windowData.showHeader
+                            initSavedState()
 
                             // Add filters
                             for (filterData in windowData.filters) {
