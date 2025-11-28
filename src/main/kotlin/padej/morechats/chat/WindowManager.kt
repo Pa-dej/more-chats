@@ -290,7 +290,7 @@ object WindowManager {
     fun handleScroll(mouseX: Int, mouseY: Int, amount: Double): Boolean {
         for (window in windows.reversed()) {
             if (!window.isMinimized && window.isMouseOver(mouseX, mouseY)) {
-                window.scroll(if (amount > 0) -1 else 1)
+                window.scroll(if (amount > 0) 1 else -1)
                 return true
             }
         }
