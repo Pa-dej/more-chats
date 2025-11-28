@@ -198,11 +198,12 @@ object WindowManager {
             if (ctrlPressed) {
                 for (window in windows.reversed()) {
                     if (window.isMinimized) continue
-                    val message = window.getMessageAt(mouseX, mouseY)
-                    if (message != null) {
+                    val result = window.getMessageAt(mouseX, mouseY)
+                    if (result != null) {
                         // Remove formatting codes (§X)
-                        val plainText = message.text.string.replace(Regex("§[0-9a-fk-or]"), "")
+                        val plainText = result.message.text.string.replace(Regex("§[0-9a-fk-or]"), "")
                         client.keyboard.clipboard = plainText
+                        window.onMessageCopied(result.index)
                         return true
                     }
                 }

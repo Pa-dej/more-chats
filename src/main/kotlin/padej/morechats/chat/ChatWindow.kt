@@ -39,9 +39,14 @@ class ChatWindow(
     private var savedWidth: Int = 0
     private var savedHeight: Int = 0
 
+    // Copy feedback animation
+    private var copiedMessageIndex: Int = -1
+    private var copyAnimationTick: Long = 0
+
     companion object {
         const val HEADER_HEIGHT = 12
         const val RESIZE_HANDLE_SIZE = 8
+        private const val COPY_ANIMATION_DURATION = 500L // ms
         const val MIN_WIDTH = 100
         const val MIN_HEIGHT = 50
         const val MAX_MESSAGES = 100
@@ -132,17 +137,57 @@ class ChatWindow(
         context.drawBorder(x, y, width, height, borderColor)
 
         // Messages
-        renderMessages(context, textRenderer, headerHeight)
+        renderMessages(context, textRenderer, headerHeight, mouseX, mouseY, isEditMode)
     }
 
     private fun renderMessages(
         context: DrawContext,
         textRenderer: net.minecraft.client.font.TextRenderer,
-        headerHeight: Int
+        headerHeight: Int,
+        mouseX: Int,
+        mouseY: Int,
+        isEditMode: Boolean
     ) {
         val contentY = y + headerHeight + PADDING
         val contentHeight = height - headerHeight - PADDING * 2
         val maxLines = contentHeight / LINE_HEIGHT
+
+        // Check if Ctrl is held for hover highlight
+        val client = MinecraftClient.getInstance()
+        val windowHandle = client.window?.handle ?: 0
+        val ctrlHeld = if (windowHandle != 0L) {
+            org.lwjgl.glfw.GLFW.glfwGetKey(windowHandle, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL) == org.lwjgl.glfw.GLFW.GLFW_PRESS ||
+            org.lwjgl.glfw.GLFW.glfwGetKey(windowHandle, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+        } else false
+
+        val currentTime = System.currentTimeMillis()
+        val animationActive = copiedMessageIndex >= 0 && (currentTime - copyAnimationTick) < COPY_ANIMATION_DURATION
+
+        // First pass: determine which message is hovered
+        var hoveredMessageIndex = -1
+        if (ctrlHeld && isEditMode && mouseX >= x + PADDING && mouseX <= x + width - PADDING) {
+            var lineY = y + height - PADDING - LINE_HEIGHT
+            var linesDrawn = 0
+            var messageIndex = scrollOffset
+
+            while (linesDrawn < maxLines && messageIndex < messages.size) {
+                val msg = messages[messageIndex]
+                val wrappedLines = textRenderer.wrapLines(msg.text, width - PADDING * 2)
+
+                for (i in wrappedLines.indices.reversed()) {
+                    if (linesDrawn >= maxLines) break
+                    if (lineY < contentY) break
+
+                    if (mouseY >= lineY && mouseY < lineY + LINE_HEIGHT) {
+                        hoveredMessageIndex = messageIndex
+                    }
+
+                    lineY -= LINE_HEIGHT
+                    linesDrawn++
+                }
+                messageIndex++
+            }
+        }
 
         context.enableScissor(
             x + PADDING,
@@ -151,36 +196,70 @@ class ChatWindow(
             y + height - PADDING
         )
 
+        // Second pass: render with highlights
         var lineY = y + height - PADDING - LINE_HEIGHT
         var linesDrawn = 0
         var messageIndex = scrollOffset
 
         while (linesDrawn < maxLines && messageIndex < messages.size) {
             val msg = messages[messageIndex]
-            val text = msg.text
+            val wrappedLines = textRenderer.wrapLines(msg.text, width - PADDING * 2)
 
-            // Word wrap
-            val wrappedLines = textRenderer.wrapLines(text, width - PADDING * 2)
+            // Check if this entire message should be highlighted
+            val isHovered = messageIndex == hoveredMessageIndex
+            val isCopied = animationActive && messageIndex == copiedMessageIndex
+
+            // Calculate the total height of this message's lines that will be drawn
+            val linesToDraw = mutableListOf<Pair<Int, net.minecraft.text.OrderedText>>()
+            var tempLineY = lineY
 
             for (i in wrappedLines.indices.reversed()) {
-                if (linesDrawn >= maxLines) break
-                if (lineY < contentY) break
+                if (linesToDraw.size + linesDrawn >= maxLines) break
+                if (tempLineY < contentY) break
+                linesToDraw.add(Pair(tempLineY, wrappedLines[i]))
+                tempLineY -= LINE_HEIGHT
+            }
 
-                context.drawText(textRenderer, wrappedLines[i], x + PADDING, lineY, 0xFFFFFF, false)
+            // Draw highlight background for entire message (all wrapped lines)
+            if (linesToDraw.isNotEmpty() && (isCopied || isHovered)) {
+                val topY = linesToDraw.last().first
+                val bottomY = linesToDraw.first().first + LINE_HEIGHT
+
+                if (isCopied) {
+                    // Green flash for copied
+                    val alpha = ((1.0 - (currentTime - copyAnimationTick).toDouble() / COPY_ANIMATION_DURATION) * 0x60).toInt()
+                    context.fill(x + PADDING - 1, topY - 1, x + width - PADDING + 1, bottomY, (alpha shl 24) or 0x00FF00)
+                } else {
+                    // Light gray highlight for hover
+                    context.fill(x + PADDING - 1, topY - 1, x + width - PADDING + 1, bottomY, 0x30FFFFFF)
+                }
+            }
+
+            // Draw text
+            for ((drawY, orderedText) in linesToDraw) {
+                context.drawText(textRenderer, orderedText, x + PADDING, drawY, 0xFFFFFF, false)
                 lineY -= LINE_HEIGHT
                 linesDrawn++
             }
+
             messageIndex++
         }
 
         context.disableScissor()
     }
 
+    fun onMessageCopied(messageIndex: Int) {
+        copiedMessageIndex = messageIndex
+        copyAnimationTick = System.currentTimeMillis()
+    }
+
     fun scroll(amount: Int) {
         scrollOffset = (scrollOffset + amount).coerceIn(0, (messages.size - 1).coerceAtLeast(0))
     }
 
-    fun getMessageAt(mouseX: Int, mouseY: Int): ChatMessage? {
+    data class MessageAtResult(val message: ChatMessage, val index: Int)
+
+    fun getMessageAt(mouseX: Int, mouseY: Int): MessageAtResult? {
         if (isMinimized) return null
 
         val client = MinecraftClient.getInstance()
@@ -208,7 +287,7 @@ class ChatWindow(
 
                 // Check if mouse is on this line
                 if (mouseY >= lineY && mouseY < lineY + LINE_HEIGHT) {
-                    return msg
+                    return MessageAtResult(msg, messageIndex)
                 }
 
                 lineY -= LINE_HEIGHT
