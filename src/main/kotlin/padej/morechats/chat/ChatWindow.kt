@@ -55,10 +55,21 @@ class ChatWindow(
         const val BUTTON_SIZE = 10
     }
 
+    /**
+     * Returns the matching filter for this message.
+     * HIDE filters are checked first - if any HIDE filter matches, returns it (message should be excluded).
+     * Then REDIRECT/DUPLICATE filters are checked.
+     */
     fun getMatchingFilter(message: Text): ChatFilter? {
         if (isMain) return null
         val messageString = message.string
-        return filters.find { it.matches(messageString) }
+
+        // Check HIDE filters first - they act as exclusions
+        val hideFilter = filters.find { it.type == FilterType.HIDE && it.matches(messageString) }
+        if (hideFilter != null) return hideFilter
+
+        // Then check DUPLICATE/REDIRECT filters
+        return filters.find { it.type != FilterType.HIDE && it.matches(messageString) }
     }
 
     fun addMessage(message: ChatMessage) {

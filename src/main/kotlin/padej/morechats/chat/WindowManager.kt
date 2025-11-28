@@ -102,18 +102,26 @@ object WindowManager {
         val mainWindow = windows.find { it.isMain }
         var shouldShowInMain = true
 
-        // First pass: check all non-main windows for matching filters
+        // Check all non-main windows for matching filters
         for (window in windows) {
             if (window.isMain) continue
 
             val matchingFilter = window.getMatchingFilter(message)
             if (matchingFilter != null) {
-                window.addMessage(chatMessage)
-                window.incrementUnread()
-
-                // If any REDIRECT filter matches, don't show in Main
-                if (matchingFilter.type == FilterType.REDIRECT) {
-                    shouldShowInMain = false
+                when (matchingFilter.type) {
+                    FilterType.HIDE -> {
+                        // HIDE means don't add to THIS window (exclusion filter)
+                        // Do nothing - message is excluded from this window
+                    }
+                    FilterType.REDIRECT -> {
+                        window.addMessage(chatMessage)
+                        window.incrementUnread()
+                        shouldShowInMain = false
+                    }
+                    FilterType.DUPLICATE -> {
+                        window.addMessage(chatMessage)
+                        window.incrementUnread()
+                    }
                 }
             }
         }

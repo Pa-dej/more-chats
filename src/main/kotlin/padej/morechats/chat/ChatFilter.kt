@@ -1,8 +1,9 @@
 package padej.morechats.chat
 
 enum class FilterType {
-    DUPLICATE,  // Message stays in Main and is copied to matching windows
-    REDIRECT    // Message is removed from Main and only shown in matching windows
+    DUPLICATE,  // Message stays in Main and is copied to this window
+    REDIRECT,   // Message is removed from Main and added to this window
+    HIDE        // Message is NOT added to this window (exclude filter)
 }
 
 data class ChatFilter(
